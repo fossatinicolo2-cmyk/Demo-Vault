@@ -1,0 +1,26 @@
+name: Build Demo Vault iOS
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iPhone app
+        run: |
+          xcodebuild -project DemoVault.xcodeproj -scheme DemoVault -configuration Release -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/DemoVaultBuild" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/package/Payload" output
+          cp -R "$RUNNER_TEMP/DemoVaultBuild/Build/Products/Release-iphoneos/DemoVault.app" "$RUNNER_TEMP/package/Payload/"
+          cd "$RUNNER_TEMP/package"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/output/DemoVault-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DemoVault-iOS-unsigned
+          path: output/DemoVault-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
