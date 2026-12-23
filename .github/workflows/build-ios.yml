@@ -1,24 +1,88 @@
 name: Build Demo Vault iOS
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: read
+  actions: read
+
 jobs:
   build:
-    runs-on: macos-15-intel
-    timeout-minutes: 30
+    name: Build on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-26-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: true
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Check project and SDK
+        run: |
+          set -e
+          test -f DemoVault.xcodeproj/project.pbxproj
+          test -f DemoVault.xcodeproj/xcshareddata/xcschemes/DemoVault.xcscheme
+          test -f DemoVault/Info.plist
+          plutil -lint DemoVault/Info.plist
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcodebuild -list -project DemoVault.xcodeproj
       - name: Build unsigned iPhone app
         run: |
-          xcodebuild -project DemoVault.xcodeproj -scheme DemoVault -configuration Release -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/DemoVaultBuild" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          set -o pipefail
+          xcodebuild -project DemoVault.xcodeproj -scheme DemoVault             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS'             -derivedDataPath "$RUNNER_TEMP/DemoVaultBuild"             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build             2>&1 | tee "$RUNNER_TEMP/build.log"
       - name: Package IPA
         run: |
-          mkdir -p "$RUNNER_TEMP/package/Payload" output
+          set -e
+          mkdir -p "$RUNNER_TEMP/package/Payload"
           cp -R "$RUNNER_TEMP/DemoVaultBuild/Build/Products/Release-iphoneos/DemoVault.app" "$RUNNER_TEMP/package/Payload/"
           cd "$RUNNER_TEMP/package"
-          /usr/bin/zip -qry "$GITHUB_WORKSPACE/output/DemoVault-unsigned.ipa" Payload
-      - uses: actions/upload-artifact@v4
+          /usr/bin/zip -qry "$RUNNER_TEMP/DemoVault-unsigned.ipa" Payload
+          unzip -t "$RUNNER_TEMP/DemoVault-unsigned.ipa"
+      - name: Upload successful build
+        uses: actions/upload-artifact@v4
+        with:
+          name: DemoVault-build-${{ matrix.runner }}
+          path: ${{ runner.temp }}/DemoVault-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload compiler log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DemoVault-log-${{ matrix.runner }}
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  collect:
+    name: Collect verified IPA
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download successful builds
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: DemoVault-build-*
+          path: incoming
+      - name: Verify and select IPA
+        run: |
+          set -e
+          mkdir -p output
+          ipa=$(find incoming -type f -name DemoVault-unsigned.ipa -print -quit 2>/dev/null || true)
+          if [ -z "$ipa" ]; then
+            echo "::error::No macOS build succeeded. Check the build jobs and compiler logs."
+            exit 1
+          fi
+          unzip -t "$ipa"
+          unzip -l "$ipa" | grep 'Payload/DemoVault.app/Info.plist'
+          cp "$ipa" output/DemoVault-unsigned.ipa
+      - name: Downloadable IPA
+        uses: actions/upload-artifact@v4
         with:
           name: DemoVault-iOS-unsigned
           path: output/DemoVault-unsigned.ipa
