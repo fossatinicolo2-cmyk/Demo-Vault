@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101012">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <title>Demo Vault</title>
+</head>
+<body>
+  <header><div class="brand"><span class="brand-bracket">[</span>demo vault<span class="brand-bracket">]</span></div><button id="backup" class="header-action" aria-label="Backup della libreria"></button></header>
+  <main id="main" aria-live="polite"></main>
+  <aside id="player" hidden>
+    <div class="mini-progress"><i id="mini-progress-fill"></i></div>
+    <div class="player-row">
+      <button id="expand-player" class="mini-open" aria-label="Apri lettore">
+        <span class="mini-art-wrap"><span id="mini-art" class="mini-art"></span><span class="equalizer" aria-hidden="true"><i></i><i></i><i></i></span></span>
+        <span class="mini-meta"><strong id="playing-title"></strong><small id="playing-album"></small></span>
+      </button>
+      <button id="toggle" class="transport" aria-label="Riproduci o pausa"></button>
+    </div>
+  </aside>
+  <dialog id="now-playing">
+    <div id="player-glow"></div>
+    <div class="now-content">
+      <div class="now-top"><button id="collapse-player" class="icon-button" aria-label="Chiudi lettore"></button><span>IN RIPRODUZIONE</span><button id="close-player" class="icon-button" aria-label="Ferma riproduzione"></button></div>
+      <div class="now-art-wrap"><div id="now-art" class="now-art"></div></div>
+      <div class="now-meta"><div class="eyebrow">DEMO VAULT</div><h2 id="now-title"></h2><p id="now-album"></p></div>
+      <div class="wave-area"><div id="waveform" class="waveform" aria-hidden="true"></div><input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Posizione audio"></div>
+      <div class="times"><small id="elapsed">0:00</small><small id="total">0:00</small></div>
+      <div class="now-controls"><button id="previous" class="icon-button" aria-label="Traccia precedente"></button><button id="big-toggle" class="big-toggle" aria-label="Riproduci o pausa"></button><button id="next" class="icon-button" aria-label="Traccia successiva"></button></div>
+    </div>
+  </dialog>
+  <dialog id="editor">
+    <form id="edit-form">
+      <h2 id="editor-title">Nuovo album</h2>
+      <div id="cover-preview" class="cover-preview"></div>
+      <label class="file-button">Scegli foto <input id="cover-file" type="file" accept="image/*" hidden></label>
+      <button id="reset-cover" type="button" class="quiet">Copertina predefinita</button>
+      <label for="album-name">Nome del progetto</label>
+      <input id="album-name" required maxlength="120" placeholder="Es. Sessione notturna">
+      <div class="actions"><button type="button" id="cancel" class="quiet">Annulla</button><button type="submit" class="primary">Salva</button></div>
+    </form>
+  </dialog>
+  <dialog id="backup-dialog">
+    <h2>Backup della libreria</h2>
+    <p>Esporta una copia di album e audio. Il ripristino aggiunge gli album alla libreria.</p>
+    <button id="export" class="primary">Esporta backup</button>
+    <label class="file-button">Importa backup <input id="restore" type="file" accept=".json,application/json" hidden></label>
+    <button id="close-backup" class="quiet">Chiudi</button>
+  </dialog>
+  <dialog id="track-options">
+    <h2>Opzioni traccia</h2>
+    <p id="option-title"></p>
+    <button id="rename-option" class="secondary full">Rinomina</button>
+    <button id="delete-option" class="secondary full">Elimina</button>
+    <button id="cancel-option" class="quiet full">Annulla</button>
+  </dialog>
+  <audio id="audio" preload="metadata"></audio>
+  <input id="audio-files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff,.aac,.flac" multiple hidden>
+  <script src="app.js"></script>
+</body>
+</html>
